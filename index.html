@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WindField — Weekly Cleaning Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d2137;
+    --blue: #1a4a7a;
+    --mid: #2e75b6;
+    --accent: #f0a500;
+    --green: #2e7d4f;
+    --border: #d0dce8;
+    --text: #1a2b3c;
+    --muted: #7a92a8;
+    --white: #ffffff;
+    --routine-bg: #eaf4fb;
+    --special-bg: #fff8e6;
+    --danger: #c0392b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #e8eef5;
+    min-height: 100vh;
+    padding: 32px 20px;
+    color: var(--text);
+  }
+
+  .page { max-width: 1200px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .header-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  .header-left .subtitle {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .badge {
+    background: var(--navy);
+    color: var(--white);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* EDIT BUTTON */
+  .edit-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.72rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .edit-btn:hover { border-color: var(--mid); color: var(--mid); background: #f0f6ff; }
+  .edit-btn svg { width: 12px; height: 12px; }
+
+  /* PANEL OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,33,55,0.45);
+    z-index: 100;
+    backdrop-filter: blur(2px);
+    animation: fadeOverlay 0.2s ease;
+  }
+  .overlay.open { display: block; }
+
+  @keyframes fadeOverlay { from { opacity:0; } to { opacity:1; } }
+
+  /* SIDE PANEL */
+  .panel {
+    position: fixed;
+    top: 0; right: -420px;
+    width: 400px;
+    height: 100vh;
+    background: var(--white);
+    z-index: 101;
+    box-shadow: -4px 0 32px rgba(13,33,55,0.15);
+    display: flex;
+    flex-direction: column;
+    transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+  }
+  .panel.open { right: 0; }
+
+  .panel-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .panel-header h3 { font-family: 'Playfair Display', serif; font-size: 1rem; }
+  .panel-close {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .panel-close:hover { background: rgba(255,255,255,0.25); }
+
+  .panel-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* SECTION SELECTOR */
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  select, input[type="text"], textarea {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text);
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--mid); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: #f0f4f8;
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 7px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: none;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .mode-tab.active { background: var(--white); color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  .activity-list { display: flex; flex-direction: column; gap: 5px; max-height: 260px; overflow-y: auto; }
+
+  .activity-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    font-size: 0.78rem;
+    transition: all 0.15s;
+    background: var(--white);
+  }
+  .activity-option:hover { border-color: var(--mid); background: #f0f6ff; }
+  .activity-option.selected { border-color: var(--mid); background: var(--routine-bg); color: var(--blue); }
+  .activity-option.danger-hover:hover { border-color: var(--danger); background: #fff0ee; color: var(--danger); }
+
+  .act-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .act-dot.routine { background: var(--mid); }
+
+  .position-row { display: flex; gap: 8px; }
+  .position-row select { flex: 1; }
+
+  .panel-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--navy); }
+  .btn-danger { background: #fff0ee; color: var(--danger); border: 1.5px solid #f5c6c2; }
+  .btn-danger:hover { background: var(--danger); color: white; }
+  .btn-cancel { background: #f0f4f8; color: var(--muted); }
+  .btn-cancel:hover { background: var(--border); }
+
+  .msg { font-size: 0.75rem; color: var(--green); font-weight: 600; text-align: center; padding: 4px; display: none; }
+  .msg.show { display: block; }
+
+  /* ROUTINE BOX */
+  .routine-box {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(13,33,55,0.07);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .routine-box-header {
+    background: var(--blue);
+    color: var(--white);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .routine-box-header .icon { width: 28px; height: 28px; background: rgba(255,255,255,0.15); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .routine-box-header h2 { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; }
+  .routine-box-header .sub { font-size: 0.72rem; opacity: 0.65; margin-left: auto; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .routine-grid { display: grid; grid-template-columns: repeat(4, 1fr); padding: 16px; gap: 8px; }
+
+  .routine-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: var(--routine-bg); border-radius: 8px; padding: 8px 10px;
+    font-size: 0.78rem; color: var(--blue); line-height: 1.4;
+    animation: fadeIn 0.4s ease both;
+  }
+  .routine-num {
+    background: var(--mid); color: white; font-size: 0.65rem; font-weight: 700;
+    width: 18px; height: 18px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* CALENDAR */
+  .calendar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .calendar .extra-card { grid-column: auto; }
+
+  /* Extra cards row */
+  .extra-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+
+  .day-card {
+    background: var(--white); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(13,33,55,0.07);
+    display: flex; flex-direction: column;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .day-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(13,33,55,0.13); }
+
+  .day-header { background: var(--navy); color: var(--white); padding: 14px 16px 12px; position: relative; overflow: hidden; }
+  .day-header::after { content: ''; position: absolute; bottom: -12px; right: -12px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.06); }
+  .day-header .day-name { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 700; }
+  .day-header .day-count { font-size: 0.68rem; opacity: 0.6; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.8px; }
+
+  .day-card[data-day="monday"] .day-header    { background: #1a4a7a; }
+  .day-card[data-day="tuesday"] .day-header   { background: #1a3a5c; }
+  .day-card[data-day="wednesday"] .day-header { background: #163354; }
+  .day-card[data-day="thursday"] .day-header  { background: #122c47; }
+  .day-card[data-day="friday"] .day-header    { background: #2e7d4f; }
+  .day-card[data-day="quincenal"] .day-header { background: #6b3fa0; }
+  .day-card[data-day="mensual"] .day-header   { background: #a0522d; }
+
+  .activity.extra { background: #f3eeff; color: #4a2080; }
+  .activity .extra-dot { background: #8b5cf6; }
+
+  .day-body { padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+  .rutina-pill {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--routine-bg); border-radius: 8px; padding: 7px 10px;
+    font-size: 0.78rem; color: var(--blue); font-weight: 600;
+    animation: fadeIn 0.3s ease both;
+  }
+  .rutina-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mid); flex-shrink: 0; }
+
+  .section-label { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; padding: 4px 2px 2px; border-top: 1px dashed var(--border); margin-top: 2px; }
+
+  .activity {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 0.77rem; line-height: 1.45;
+    background: var(--special-bg); color: #7a4800;
+    animation: fadeIn 0.4s ease both;
+  }
+  .activity .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 4px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  footer { margin-top: 28px; text-align: center; font-size: 0.75rem; color: var(--muted); padding-top: 16px; border-top: 1px solid var(--border); }
+
+  @media (max-width: 900px) {
+    .routine-grid { grid-template-columns: repeat(2, 1fr); }
+    .calendar { grid-template-columns: repeat(2, 1fr); }
+    .extra-row { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .panel { width: 100%; right: -100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="header-left">
+      <h1>WindField</h1>
+      <div class="subtitle">Weekly Cleaning Schedule &nbsp;·&nbsp; 7:00 AM – 3:00 PM</div>
+      <div class="subtitle" style="margin-top:3px; color:#1a4a7a; font-weight:600;">Heavy Duty &nbsp;·&nbsp; Bloque 1210</div>
+    </div>
+    <div class="header-right">
+      <button class="edit-btn" onclick="openPanel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Editar
+      </button>
+      <div class="badge">Mon – Fri</div>
+    </div>
+  </header>
+
+  <!-- ROUTINE BOX -->
+  <div class="routine-box">
+    <div class="routine-box-header">
+      <div class="icon">📋</div>
+      <h2>Actividades de Rutina Diaria</h2>
+      <span class="sub">Todas las mañanas · 7:00 – 11:00 am</span>
+    </div>
+    <div class="routine-grid" id="routine-grid"></div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#2e75b6"></div>Rutina diaria</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f0a500"></div>Actividad especial del día</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6b3fa0"></div>Quincenal</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a0522d"></div>Mensual</div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="calendar" id="calendar-grid"></div>
+  <div class="extra-row" id="extra-grid"></div>
+
+  <footer>WindField Cleaning Schedule &nbsp;·&nbsp; Building Services &nbsp;·&nbsp; 2026</footer>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<!-- EDIT PANEL -->
+<div class="panel" id="panel">
+  <div class="panel-header">
+    <h3>✏️ Editor de Actividades</h3>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-body">
+
+    <!-- MODE TABS -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode('add')" id="tab-add">+ Agregar</button>
+      <button class="mode-tab" onclick="setMode('edit')" id="tab-edit">✎ Modificar</button>
+      <button class="mode-tab" onclick="setMode('delete')" id="tab-delete">✕ Eliminar</button>
+    </div>
+
+    <!-- SECTION -->
+    <div class="form-group">
+      <div class="form-label">Sección</div>
+      <select id="sel-section" onchange="onSectionChange()">
+        <option value="routine">Rutina diaria</option>
+        <option value="monday">Lunes</option>
+        <option value="tuesday">Martes</option>
+        <option value="wednesday">Miércoles</option>
+        <option value="thursday">Jueves</option>
+        <option value="friday">Viernes</option>
+        <option value="quincenal">Quincenal</option>
+        <option value="mensual">Mensual</option>
+      </select>
+    </div>
+
+    <!-- ADD MODE -->
+    <div id="mode-add">
+      <div class="form-group">
+        <div class="form-label">Nueva actividad</div>
+        <textarea id="new-activity-text" placeholder="Ej: Trapear pasillo norte..."></textarea>
+      </div>
+      <div class="form-group">
+        <div class="form-label">Posición</div>
+        <select id="add-position">
+          <option value="end">Al final</option>
+          <option value="start">Al inicio</option>
+        </select>
+      </div>
+      <div id="add-before-after" style="display:none;">
+        <div class="form-group" style="margin-top:8px;">
+          <div class="form-label">Antes de</div>
+          <div class="activity-list" id="position-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDIT MODE -->
+    <div id="mode-edit" style="display:none;">
+      <div class="form-group">
+        <div class="form-label">Seleccionar actividad</div>
+        <div class="activity-list" id="edit-list"></div>
+      </div>
+      <div id="edit-text-area" style="display:none;">
+        <div class="form-group" style="margin-top:8px;">
+          <div class="form-label">Nuevo texto</div>
+          <textarea id="edit-activity-text"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE MODE -->
+    <div id="mode-delete" style="display:none;">
+      <div class="form-group">
+        <div class="form-label">Seleccionar actividad a eliminar</div>
+        <div class="activity-list" id="delete-list"></div>
+      </div>
+    </div>
+
+    <div class="msg" id="success-msg">✓ Cambio aplicado correctamente</div>
+  </div>
+
+  <div class="panel-footer" id="panel-footer">
+    <button class="btn btn-cancel" onclick="closePanel()">Cancelar</button>
+    <button class="btn btn-primary" id="btn-apply" onclick="applyChange()">Aplicar</button>
+  </div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div id="pwd-modal" style="display:none; position:fixed; inset:0; background:rgba(13,33,55,0.5); z-index:200; align-items:center; justify-content:center; backdrop-filter:blur(3px);">
+  <div style="background:white; border-radius:16px; padding:28px 28px 22px; width:300px; box-shadow:0 12px 40px rgba(0,0,0,0.2); display:flex; flex-direction:column; gap:14px;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span style="font-size:1.3rem;">🔒</span>
+      <div>
+        <div style="font-family:'Playfair Display',serif; font-size:1rem; color:#0d2137; font-weight:700;">Acceso restringido</div>
+        <div style="font-size:0.73rem; color:#7a92a8; margin-top:2px;">Ingresa la clave para editar</div>
+      </div>
+    </div>
+    <input id="pwd-input" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter') checkPassword();"
+      style="font-family:'DM Sans',sans-serif; font-size:1rem; border:1.5px solid #d0dce8; border-radius:8px; padding:9px 13px; outline:none; letter-spacing:4px; text-align:center; width:100%; box-sizing:border-box;" />
+    <div id="pwd-error" style="display:none; font-size:0.75rem; color:#c0392b; text-align:center; font-weight:600;">❌ Clave incorrecta. Intenta de nuevo.</div>
+    <div style="display:flex; gap:8px;">
+      <button onclick="closePwdModal()" style="flex:1; padding:9px; border:1.5px solid #d0dce8; border-radius:8px; background:#f0f4f8; color:#7a92a8; font-family:'DM Sans',sans-serif; font-size:0.82rem; font-weight:600; cursor:pointer;">Cancelar</button>
+      <button onclick="checkPassword()" style="flex:1; padding:9px; border:none; border-radius:8px; background:#1a4a7a; color:white; font-family:'DM Sans',sans-serif; font-size:0.82rem; font-weight:600; cursor:pointer;">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const data = {
+  routine: [
+    "Aspirar y trapear oficina de la administradora",
+    "Trapear baños y spa",
+    "Aspirar y trapear gym",
+    "Aspirar media room",
+    "Aspirar y trapear hospitality room",
+    "Aspirar y trapear escaleras y lobby nivel P1",
+    "Aspirar y trapear corredor y mail room",
+    "Aspirar el piso ground",
+    "Trapear y aspirar las 3 salidas del piso ground",
+    "Trapear y aspirar las salidas norte y sur de los elevadores a los parqueaderos P1 y P2",
+    "Aspirar los 4 ascensores",
+    "Limpiar externamente las neveras de orgánicos",
+    "Chequear las tres escaleras (norte-centro-sur)"
+  ],
+  monday: [
+    "Cambiar bins de los dos compactors y asear los dos compactor's room (9:15 am)",
+    "Hacer aseo general de spas",
+    "Asear corredor de lockers",
+    "Aspirar y trapear las dos escaleras del área administrativa"
+  ],
+  tuesday: [
+    "Asear canchas, escaleras, corredor de acceso y espacio de break de conserjes",
+    "Aspirar corredores de todos los pisos"
+  ],
+  wednesday: [
+    "Alistar hospitality room para el café (8:30 am)",
+    "Lavar los dos bins",
+    "Limpiar hospitality room (11:30 am)",
+    "Asear las tres escaleras y sus pasamanos"
+  ],
+  thursday: [
+    "Lavar la fuente (8:30 am)",
+    "Asear cuartos de lockers",
+    "Aspirar corredores de todos los pisos"
+  ],
+  friday: [
+    "Alistar media room para la noche de cine",
+    "Asear tracks de ascensores"
+  ],
+  quincenal: [],
+  mensual: []
+};
+
+const dayNames = { monday:'Lunes', tuesday:'Martes', wednesday:'Miércoles', thursday:'Jueves', friday:'Viernes', quincenal:'Quincenal', mensual:'Mensual' };
+const dayEn = { monday:'Monday', tuesday:'Tuesday', wednesday:'Wednesday', thursday:'Thursday', friday:'Friday', quincenal:'Quincenal', mensual:'Mensual' };
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  // Routine
+  const rg = document.getElementById('routine-grid');
+  rg.innerHTML = data.routine.map((a,i) =>
+    `<div class="routine-item" style="animation-delay:${0.05+i*0.03}s">
+      <div class="routine-num">${i+1}</div>${a}
+    </div>`
+  ).join('');
+
+  // Calendar - weekly days
+  const cg = document.getElementById('calendar-grid');
+  const days = ['monday','tuesday','wednesday','thursday','friday'];
+  cg.innerHTML = days.map(day => {
+    const acts = data[day];
+    let bodyHtml = `<div class="rutina-pill"><div class="dot"></div>Rutina</div>`;
+    if (day === 'wednesday' || day === 'thursday' || day === 'friday') {
+      if (acts.length > 0) {
+        bodyHtml += `<div class="activity"><div class="dot"></div>${acts[0]}</div>`;
+        if (acts.length > 1) {
+          bodyHtml += `<div class="section-label">Actividades especiales</div>`;
+          acts.slice(1).forEach(a => { bodyHtml += `<div class="activity"><div class="dot"></div>${a}</div>`; });
+        }
+      }
+    } else {
+      bodyHtml += `<div class="section-label">Actividades especiales</div>`;
+      acts.forEach(a => { bodyHtml += `<div class="activity"><div class="dot"></div>${a}</div>`; });
+    }
+    return `<div class="day-card" data-day="${day}">
+      <div class="day-header">
+        <div class="day-name">${dayEn[day]}</div>
+        <div class="day-count">${dayNames[day]}</div>
+      </div>
+      <div class="day-body">${bodyHtml}</div>
+    </div>`;
+  }).join('');
+
+  // Extra columns: quincenal & mensual
+  const eg = document.getElementById('extra-grid');
+  const extras = ['quincenal','mensual'];
+  const extraLabels = { quincenal: ['Quincenal','Cada 2 semanas'], mensual: ['Mensual','Cada mes'] };
+  eg.innerHTML = extras.map(day => {
+    const acts = data[day];
+    let bodyHtml = acts.length === 0
+      ? `<div style="font-size:0.74rem;color:var(--muted);padding:10px 4px;text-align:center;font-style:italic;">Sin actividades aún</div>`
+      : acts.map(a => `<div class="activity extra"><div class="dot extra-dot"></div>${a}</div>`).join('');
+    return `<div class="day-card extra-card" data-day="${day}">
+      <div class="day-header">
+        <div class="day-name">${extraLabels[day][0]}</div>
+        <div class="day-count">${extraLabels[day][1]}</div>
+      </div>
+      <div class="day-body">${bodyHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+render();
+
+// ─── PANEL ──────────────────────────────────────────────────────────────────
+let currentMode = 'add';
+let selectedIndex = -1;
+
+function openPanel() {
+  document.getElementById('pwd-modal').style.display = 'flex';
+  document.getElementById('pwd-input').value = '';
+  setTimeout(() => document.getElementById('pwd-input').focus(), 100);
+}
+
+function checkPassword() {
+  const pwd = document.getElementById('pwd-input').value;
+  if (pwd === '123') {
+    document.getElementById('pwd-modal').style.display = 'none';
+    document.getElementById('panel').classList.add('open');
+    document.getElementById('overlay').classList.add('open');
+    setMode('add');
+    onSectionChange();
+  } else {
+    document.getElementById('pwd-error').style.display = 'block';
+    document.getElementById('pwd-input').value = '';
+    document.getElementById('pwd-input').focus();
+  }
+}
+
+function closePwdModal() {
+  document.getElementById('pwd-modal').style.display = 'none';
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  selectedIndex = -1;
+  document.getElementById('success-msg').classList.remove('show');
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  selectedIndex = -1;
+  ['add','edit','delete'].forEach(m => {
+    document.getElementById('mode-'+m).style.display = m === mode ? 'flex' : 'none';
+    document.getElementById('mode-'+m).style.flexDirection = 'column';
+    document.getElementById('mode-'+m).style.gap = '8px';
+    document.getElementById('tab-'+m).classList.toggle('active', m === mode);
+  });
+  document.getElementById('success-msg').classList.remove('show');
+  document.getElementById('edit-text-area').style.display = 'none';
+
+  const footer = document.getElementById('panel-footer');
+  if (mode === 'delete') {
+    document.getElementById('btn-apply').className = 'btn btn-danger';
+    document.getElementById('btn-apply').textContent = 'Eliminar';
+  } else {
+    document.getElementById('btn-apply').className = 'btn btn-primary';
+    document.getElementById('btn-apply').textContent = 'Aplicar';
+  }
+
+  onSectionChange();
+}
+
+function onSectionChange() {
+  const section = document.getElementById('sel-section').value;
+  const items = data[section];
+  selectedIndex = -1;
+  document.getElementById('edit-text-area').style.display = 'none';
+
+  // Position list for ADD
+  const posList = document.getElementById('position-list');
+  posList.innerHTML = items.map((a,i) =>
+    `<div class="activity-option" onclick="selectPosition(${i}, this)">
+      <div class="act-dot ${section==='routine'?'routine':''}"></div>${a}
+    </div>`
+  ).join('');
+
+  // Edit list
+  const editList = document.getElementById('edit-list');
+  editList.innerHTML = items.map((a,i) =>
+    `<div class="activity-option" onclick="selectEdit(${i}, this, '${section}')">
+      <div class="act-dot ${section==='routine'?'routine':''}"></div>${a}
+    </div>`
+  ).join('');
+
+  // Delete list
+  const delList = document.getElementById('delete-list');
+  delList.innerHTML = items.map((a,i) =>
+    `<div class="activity-option danger-hover" onclick="selectDelete(${i}, this)">
+      <div class="act-dot ${section==='routine'?'routine':''}"></div>${a}
+    </div>`
+  ).join('');
+}
+
+document.getElementById('add-position').addEventListener('change', function() {
+  document.getElementById('add-before-after').style.display =
+    this.value === 'before' ? 'block' : 'none';
+});
+
+function selectPosition(i, el) {
+  document.querySelectorAll('#position-list .activity-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIndex = i;
+}
+
+function selectEdit(i, el, section) {
+  document.querySelectorAll('#edit-list .activity-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIndex = i;
+  document.getElementById('edit-text-area').style.display = 'flex';
+  document.getElementById('edit-text-area').style.flexDirection = 'column';
+  document.getElementById('edit-text-area').style.gap = '6px';
+  document.getElementById('edit-activity-text').value = data[section][i];
+}
+
+function selectDelete(i, el) {
+  document.querySelectorAll('#delete-list .activity-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIndex = i;
+}
+
+function applyChange() {
+  const section = document.getElementById('sel-section').value;
+  const msg = document.getElementById('success-msg');
+
+  if (currentMode === 'add') {
+    const text = document.getElementById('new-activity-text').value.trim();
+    if (!text) { alert('Escribe el texto de la actividad.'); return; }
+    const pos = document.getElementById('add-position').value;
+    if (pos === 'end') {
+      data[section].push(text);
+    } else if (pos === 'start') {
+      data[section].unshift(text);
+    } else if (pos === 'before') {
+      if (selectedIndex < 0) { alert('Selecciona antes de cuál actividad.'); return; }
+      data[section].splice(selectedIndex, 0, text);
+    }
+    document.getElementById('new-activity-text').value = '';
+
+  } else if (currentMode === 'edit') {
+    if (selectedIndex < 0) { alert('Selecciona una actividad.'); return; }
+    const text = document.getElementById('edit-activity-text').value.trim();
+    if (!text) { alert('El texto no puede estar vacío.'); return; }
+    data[section][selectedIndex] = text;
+    selectedIndex = -1;
+    document.getElementById('edit-text-area').style.display = 'none';
+
+  } else if (currentMode === 'delete') {
+    if (selectedIndex < 0) { alert('Selecciona una actividad a eliminar.'); return; }
+    if (!confirm(`¿Eliminar: "${data[section][selectedIndex]}"?`)) return;
+    data[section].splice(selectedIndex, 1);
+    selectedIndex = -1;
+  }
+
+  render();
+  onSectionChange();
+  msg.classList.add('show');
+  setTimeout(() => msg.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
